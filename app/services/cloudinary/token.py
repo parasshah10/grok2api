@@ -2,6 +2,8 @@
 
 import json
 import asyncio
+import os
+import re
 import aiofiles
 from pathlib import Path
 from typing import Dict, Any, Optional, List
@@ -48,6 +50,45 @@ class CloudinaryTokenManager:
         except (json.JSONDecodeError, IOError) as e:
             logger.error(f"[CloudinaryToken] Failed to load token data: {str(e)}")
             self.token_data = default_data
+
+        # Merge accounts from environment variables
+        self._merge_from_env()
+
+    def _merge_from_env(self) -> None:
+        """Merge Cloudinary accounts from environment variables"""
+        env_value = os.environ.get("CLOUDINARY_URLS", "")
+        if not env_value:
+            return
+
+        # Split by comma or newline, filtering out empty strings
+        urls = [url.strip() for url in re.split(r'[,\n]', env_value) if url.strip()]
+
+        added_count = 0
+        for url in urls:
+            try:
+                # Parse Cloudinary URL
+                match = re.match(r'cloudinary://([^:]+):([^@]+)@(.+)', url)
+                if not match:
+                    logger.warning(f"[CloudinaryToken] Invalid Cloudinary URL format in environment variable: {url}")
+                    continue
+
+                api_key, api_secret, cloud_name = match.groups()
+                account = {
+                    'cloud_name': cloud_name,
+                    'api_key': api_key,
+                    'api_secret': api_secret
+                }
+
+                # Only add if not exists (Smart Merge)
+                if not any(acc.get('api_key') == api_key for acc in self.token_data['accounts']):
+                    self.token_data['accounts'].append(account)
+                    added_count += 1
+
+            except Exception as e:
+                logger.error(f"[CloudinaryToken] Failed to parse Cloudinary URL from env: {str(e)}")
+
+        if added_count > 0:
+            logger.info(f"[CloudinaryToken] Imported {added_count} accounts from environment variable CLOUDINARY_URLS")
 
     async def _save_data(self) -> None:
         try:

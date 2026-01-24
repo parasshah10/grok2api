@@ -3,6 +3,8 @@
 import json
 import time
 import asyncio
+import os
+import re
 import aiofiles
 from pathlib import Path
 from curl_cffi.requests import AsyncSession
@@ -81,6 +83,42 @@ class GrokTokenManager:
         except (json.JSONDecodeError, IOError) as e:
             logger.error(f"[Token] Failed to load Token data: {str(e)}")
             self.token_data = default_data
+
+        # Merge tokens from environment variables
+        self._merge_from_env()
+
+    def _merge_from_env(self) -> None:
+        """Merge tokens from environment variables"""
+        env_vars = {
+            TokenType.NORMAL.value: "SSO_TOKENS",
+            TokenType.SUPER.value: "SSO_SUPER_TOKENS"
+        }
+
+        for token_type, env_var in env_vars.items():
+            env_value = os.environ.get(env_var, "")
+            if not env_value:
+                continue
+
+            # Split by comma or newline, filtering out empty strings
+            tokens = [t.strip() for t in re.split(r'[,\n]', env_value) if t.strip()]
+
+            added_count = 0
+            for token in tokens:
+                # Only add if not exists (Smart Merge)
+                if token not in self.token_data[token_type]:
+                    self.token_data[token_type][token] = {
+                        "createdTime": int(time.time() * 1000),
+                        "remainingQueries": -1,
+                        "heavyremainingQueries": -1,
+                        "status": "active",
+                        "failedCount": 0,
+                        "lastFailureTime": None,
+                        "lastFailureReason": None
+                    }
+                    added_count += 1
+
+            if added_count > 0:
+                logger.info(f"[Token] Imported {added_count} {token_type} tokens from environment variable {env_var}")
 
     async def _save_data(self) -> None:
         """Async save Token data to storage"""
