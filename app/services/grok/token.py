@@ -463,6 +463,39 @@ class GrokTokenManager:
         except Exception as e:
             logger.error(f"[Token] Error resetting Token failure count: {str(e)}")
 
+    async def refresh_all_limits(self) -> Dict[str, Any]:
+        """Refresh rate limits for all active tokens."""
+        logger.info("[Token] Starting rate limit refresh for all tokens.")
+
+        all_tokens = self.get_tokens()
+        tasks = []
+
+        for token_type_str in [TokenType.NORMAL.value, TokenType.SUPER.value]:
+            for token, data in all_tokens[token_type_str].items():
+                if data.get("status") != "expired":
+                    auth_token = f"sso-rw={token};sso={token}"
+                    # Check standard quota for all active tokens
+                    tasks.append(self.check_limits(auth_token, "grok-4-fast"))
+
+                    # Also check heavy quota for Super tokens
+                    if token_type_str == TokenType.SUPER.value:
+                        tasks.append(self.check_limits(auth_token, "grok-4-heavy"))
+
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+
+        success_count = sum(1 for r in results if r is not None and not isinstance(r, Exception))
+        failure_count = len(tasks) - success_count
+
+        message = f"Rate limit refresh complete. Successful updates: {success_count}, Failures: {failure_count}."
+        logger.info(f"[Token] {message}")
+
+        return {
+            "success": True,
+            "message": message,
+            "success_count": success_count,
+            "failure_count": failure_count
+        }
+
 
 # Global Token Manager Instance
 token_manager = GrokTokenManager()
