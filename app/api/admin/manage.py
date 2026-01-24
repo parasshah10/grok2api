@@ -432,28 +432,10 @@ async def refresh_all_token_limits(_: bool = Depends(verify_admin_session)):
     """
     logger.info("[Admin] Starting manual rate limit refresh for all tokens.")
     
-    all_tokens = token_manager.get_tokens()
-    tasks = []
-
-    for token_type_str in [TokenType.NORMAL.value, TokenType.SUPER.value]:
-        for token, data in all_tokens[token_type_str].items():
-            if data.get("status") != "expired":
-                auth_token = f"sso-rw={token};sso={token}"
-                # Check standard quota for all active tokens
-                tasks.append(token_manager.check_limits(auth_token, "grok-4-fast"))
-                
-                # Also check heavy quota for Super tokens
-                if token_type_str == TokenType.SUPER.value:
-                    tasks.append(token_manager.check_limits(auth_token, "grok-4-heavy"))
-
-    results = await asyncio.gather(*tasks, return_exceptions=True)
+    result = await token_manager.refresh_all_limits()
     
-    success_count = sum(1 for r in results if r is not None and not isinstance(r, Exception))
-    failure_count = len(tasks) - success_count
-
-    message = f"Rate limit refresh complete. Successful updates: {success_count}, Failures: {failure_count}."
-    logger.info(f"[Admin] {message}")
-    return {"success": True, "message": message}
+    logger.info(f"[Admin] {result['message']}")
+    return {"success": True, "message": result['message']}
  
  
 @router.get("/api/settings")

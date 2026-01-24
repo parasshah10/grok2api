@@ -1,5 +1,6 @@
 """FastAPI App Main Entry Point"""
 
+import asyncio
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
@@ -44,6 +45,10 @@ async def lifespan(app: FastAPI):
     # Reload configuration and token data
     await setting.reload()
     token_manager._load_data()
+
+    # Refresh all token limits in background
+    asyncio.create_task(token_manager.refresh_all_limits())
+
     logger.info("[Grok2API] Core services initialization complete")
 
     # 2. Manage MCP service lifecycle
