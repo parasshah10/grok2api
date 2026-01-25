@@ -495,10 +495,11 @@ class GrokResponseProcessor:
                                     search_content += f'\n- [{title}]({url} "{preview_clean}")'
                                 search_content += "\n"
                                 
-                                # Stream search results
-                                yield make_chunk(search_content)
-                                timeout_manager.mark_chunk_received()
-                                chunk_index += 1
+                                # Stream search results only if thinking is enabled
+                                if enable_thinking:
+                                    yield make_chunk(search_content)
+                                    timeout_manager.mark_chunk_received()
+                                    chunk_index += 1
                                 continue
                             else:
                                 # Tool usage started but no results yet - still stream notification
