@@ -240,6 +240,7 @@ class GrokResponseProcessor:
         chunk_index = 0
         model = None
         filtered_tags = setting.grok_config.get("filtered_tags", "").split(",")
+        enable_thinking = setting.grok_config.get("enable_thinking", True)
         video_progress_started = False
         last_video_progress = -1
         response_closed = False
@@ -476,11 +477,12 @@ class GrokResponseProcessor:
                             # Stream tool usage notification IMMEDIATELY to keep connection alive
                             if not is_thinking:
                                 # Start thinking block for tool usage
-                                tool_notification = f"<think>\n[Tool: {tool_usage_id}]\n"
-                                yield make_chunk(tool_notification)
-                                timeout_manager.mark_chunk_received()
-                                chunk_index += 1
-                                is_thinking = True
+                                if enable_thinking:
+                                    tool_notification = f"<think>\n[Tool: {tool_usage_id}]\n"
+                                    yield make_chunk(tool_notification)
+                                    timeout_manager.mark_chunk_received()
+                                    chunk_index += 1
+                                    is_thinking = True
                             
                             if web_search := grok_resp.get("webSearchResults"):
                                 # Stream web search results IMMEDIATELY
@@ -509,11 +511,17 @@ class GrokResponseProcessor:
                             if message_tag == "header":
                                 content = f"\n\n{token}\n\n"
 
+                            # Skip if thinking is disabled and it is thinking content
+                            if not enable_thinking and current_is_thinking:
+                                continue
+
                             # is_thinking status switch
                             if not is_thinking and current_is_thinking:
-                                content = f"<think>\n{content}"
+                                if enable_thinking:
+                                    content = f"<think>\n{content}"
                             elif is_thinking and not current_is_thinking:
-                                content = f"\n</think>\n{content}"
+                                if enable_thinking:
+                                    content = f"\n</think>\n{content}"
                                 thinking_finished = True
 
                             yield make_chunk(content)
