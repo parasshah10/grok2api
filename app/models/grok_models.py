@@ -80,6 +80,19 @@ _MODEL_CONFIG = {
             "supported_max_output_tokens": 131072,
             "default_top_p": 0.95
         },
+        "grok-4.1-fast": {
+            "grok_model": ("grok-4-1-non-thinking-w-tool", "MODEL_MODE_GROK_4_1"),
+            "rate_limit_model": "grok-4-1-non-thinking-w-tool",
+            "cost": {"type": "low_cost", "multiplier": 1, "description": "Counts as 1 call"},
+            "requires_super": False,
+            "display_name": "Grok 4.1 Fast",
+            "description": "Fast and efficient Grok 4.1 model with tool capabilities",
+            "raw_model_path": "xai/grok-4-1-non-thinking-w-tool",
+            "default_temperature": 1.0,
+            "default_max_output_tokens": 8192,
+            "supported_max_output_tokens": 131072,
+            "default_top_p": 0.95
+        },
         "grok-4.1-thinking": {
             "grok_model": ("grok-4-1-thinking-1108b", "MODEL_MODE_AUTO"),
             "rate_limit_model": "grok-4-1-thinking-1108b",
@@ -119,6 +132,7 @@ class Models(Enum):
     """Supported Models Enum"""
     GROK_3_FAST = "grok-3-fast"
     GROK_4_1 = "grok-4.1"
+    GROK_4_1_FAST = "grok-4.1-fast"
     GROK_4_1_THINKING = "grok-4.1-thinking"
     GROK_4_FAST = "grok-4-fast"
     GROK_4_FAST_EXPERT = "grok-4-fast-expert"

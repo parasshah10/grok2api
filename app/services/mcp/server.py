@@ -49,7 +49,7 @@ async def ask_grok(
 
     Args:
         query: User's question or instruction
-        model: Grok model name, optional values: grok-3-fast (default), grok-4-fast, grok-4-fast-expert, grok-4-expert, grok-4-heavy
+        model: Grok model name, optional values: grok-3-fast (default), grok-4-fast, grok-4-fast-expert, grok-4-expert, grok-4-heavy, grok-4.1, grok-4.1-fast, grok-4.1-thinking
         system_prompt: Optional system prompt, used to set AI role or behavior constraints
 
     Returns:

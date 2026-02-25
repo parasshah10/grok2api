@@ -143,6 +143,9 @@ volumes:
 | `grok-4-fast-expert`   | 4      | Basic/Super  | ✅             | ✅            | ✅         | ❌        |
 | `grok-4-expert`        | 4      | Basic/Super  | ✅             | ✅            | ✅         | ❌        |
 | `grok-4-heavy`         | 1      | Super        | ✅             | ✅            | ✅         | ❌        |
+| `grok-4.1`             | 1      | Basic/Super  | ✅             | ❌            | ✅         | ❌        |
+| `grok-4.1-fast`        | 1      | Basic/Super  | ✅             | ❌            | ✅         | ❌        |
+| `grok-4.1-thinking`    | 1      | Basic/Super  | ✅             | ✅            | ✅         | ❌        |
 | `grok-imagine-0.9`     | -      | Basic/Super  | ✅             | ❌            | ❌         | ✅        |
 
 <br>
