@@ -55,7 +55,8 @@ class OpenAIChatRequest(BaseModel):
         """Validate model name"""
         allowed_models = [
             'grok-3-fast', 'grok-4-fast', 'grok-4-fast-expert',
-            'grok-4-expert', 'grok-4-heavy', 'grok-imagine-0.9'
+            'grok-4-expert', 'grok-4-heavy', 'grok-4.1',
+            'grok-4.1-fast', 'grok-4.1-thinking', 'grok-imagine-0.9'
         ]
         if v not in allowed_models:
             raise HTTPException(
