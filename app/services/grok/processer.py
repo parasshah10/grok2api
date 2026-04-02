@@ -240,7 +240,6 @@ class GrokResponseProcessor:
         chunk_index = 0
         model = None
         filtered_tags = setting.grok_config.get("filtered_tags", "").split(",")
-        enable_thinking = setting.grok_config.get("enable_thinking", True)
         video_progress_started = False
         last_video_progress = -1
         response_closed = False
@@ -477,12 +476,11 @@ class GrokResponseProcessor:
                             # Stream tool usage notification IMMEDIATELY to keep connection alive
                             if not is_thinking:
                                 # Start thinking block for tool usage
-                                if enable_thinking:
-                                    tool_notification = f"<think>\n[Tool: {tool_usage_id}]\n"
-                                    yield make_chunk(tool_notification)
-                                    timeout_manager.mark_chunk_received()
-                                    chunk_index += 1
-                                    is_thinking = True
+                                tool_notification = f"<think>\n[Tool: {tool_usage_id}]\n"
+                                yield make_chunk(tool_notification)
+                                timeout_manager.mark_chunk_received()
+                                chunk_index += 1
+                                is_thinking = True
                             
                             if web_search := grok_resp.get("webSearchResults"):
                                 # Stream web search results IMMEDIATELY
@@ -495,11 +493,10 @@ class GrokResponseProcessor:
                                     search_content += f'\n- [{title}]({url} "{preview_clean}")'
                                 search_content += "\n"
                                 
-                                # Stream search results only if thinking is enabled
-                                if enable_thinking:
-                                    yield make_chunk(search_content)
-                                    timeout_manager.mark_chunk_received()
-                                    chunk_index += 1
+                                # Stream search results
+                                yield make_chunk(search_content)
+                                timeout_manager.mark_chunk_received()
+                                chunk_index += 1
                                 continue
                             else:
                                 # Tool usage started but no results yet - still stream notification
@@ -512,17 +509,11 @@ class GrokResponseProcessor:
                             if message_tag == "header":
                                 content = f"\n\n{token}\n\n"
 
-                            # Skip if thinking is disabled and it is thinking content
-                            if not enable_thinking and current_is_thinking:
-                                continue
-
                             # is_thinking status switch
                             if not is_thinking and current_is_thinking:
-                                if enable_thinking:
-                                    content = f"<think>\n{content}"
+                                content = f"<think>\n{content}"
                             elif is_thinking and not current_is_thinking:
-                                if enable_thinking:
-                                    content = f"\n</think>\n{content}"
+                                content = f"\n</think>\n{content}"
                                 thinking_finished = True
 
                             yield make_chunk(content)
